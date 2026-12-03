@@ -132,6 +132,6 @@ final class RapportsRhController
     {
         $valeur = $source === 'query' ? $request->query($champ) : $request->input($champ);
 
-        return is_string($valeur) ? $valeur : '';
+        return is_scalar($valeur) ? (string) $valeur : '';
     }
 }
