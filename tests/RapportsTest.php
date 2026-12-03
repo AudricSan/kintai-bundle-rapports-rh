@@ -241,6 +241,20 @@ final class RapportsTest extends TestCase
         $this->assertNull($this->ligne($this->r10)->user_id);
     }
 
+    public function test_un_employe_parti_du_magasin_reste_rattache_a_la_modification(): void
+    {
+        DB::table('store_user')->where('store_id', 10)->where('user_id', 2)->delete();
+
+        Rapports::modifier(1, $this->r10, ['employee_name' => 'Bob renommé', 'user_id' => 2]);
+
+        $this->assertSame(2, (int) $this->ligne($this->r10)->user_id);
+        $this->assertSame('Bob renommé', $this->ligne($this->r10)->employee_name);
+
+        // Mais on ne rattache toujours pas un autre non-membre.
+        $this->expectException(ValidationException::class);
+        Rapports::modifier(1, $this->r10, ['user_id' => 7]);
+    }
+
     public function test_modifier_ou_supprimer_hors_perimetre_est_404_et_ne_touche_rien(): void
     {
         foreach ([[1, $this->r11], [3, $this->r10], [6, $this->r10]] as [$acteur, $id]) {

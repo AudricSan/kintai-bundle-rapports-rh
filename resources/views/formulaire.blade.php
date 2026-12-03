@@ -38,6 +38,10 @@
                         @endforeach
                     </optgroup>
                 @endforeach
+                {{-- Employé rattaché qui a quitté le magasin : proposé quand même, pour que la modification ne le détache pas. --}}
+                @if (! $creation && ($rapport['user_id'] ?? null) !== null && ! isset($cibles[(int) $rapport['store_id']]['membres'][(int) $rapport['user_id']]))
+                    <option value="{{ $rapport['user_id'] }}" @selected((string) old('user_id', $rapport['user_id']) === (string) $rapport['user_id'])>{{ $rapport['employee_name'] }}</option>
+                @endif
             </select>
             <small>{{ __('rapports_rh.field_user_hint') }}</small>
 

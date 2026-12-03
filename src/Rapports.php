@@ -206,7 +206,10 @@ final class Rapports
         }
 
         $ligne = self::valeurs((string) $rapport->type, $donnees, false);
-        self::verifierEmploye($ligne['user_id'] ?? null, (int) $rapport->store_id);
+        // Un employé déjà rattaché reste valable même s'il a depuis quitté le magasin (rapport de démission : le cas courant).
+        if (($ligne['user_id'] ?? null) !== ($rapport->user_id === null ? null : (int) $rapport->user_id)) {
+            self::verifierEmploye($ligne['user_id'] ?? null, (int) $rapport->store_id);
+        }
 
         if ($ligne === []) {
             return;
