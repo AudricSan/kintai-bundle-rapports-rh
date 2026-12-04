@@ -9,13 +9,14 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Kintai\Contract\Droits\DroitsMagasin;
 use stdClass;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Règles du « rapport sur un employé » (table `rapports_rh_rapports`), de type `embauche` ou `demission`. Rien venu du
  * client ne prouve un droit : le magasin est toujours celui du rapport lu en base, et chaque action revérifie la
- * permission dans CE magasin (rôle global ou rôle limité au magasin, voir {@see Droits}).
+ * permission dans CE magasin (rôle global ou rôle limité au magasin, voir {@see DroitsMagasin}).
  *
  *  - lecture : `rapports_rh.view` dans le magasin du rapport ; hors périmètre, ou rapport inconnu, ou magasin supprimé :
  *    404 identique (aucune fuite sur l'existence) ;
@@ -144,7 +145,7 @@ final class Rapports
             ->select('r.*', 's.nom as magasin', 'u.actif as compte_actif')
             ->first();
 
-        if (! $rapport instanceof stdClass || ! Droits::peut($userId, 'rapports_rh.view', (int) $rapport->store_id)) {
+        if (! $rapport instanceof stdClass || ! self::droits()->peut($userId, 'rapports_rh.view', (int) $rapport->store_id)) {
             throw new NotFoundHttpException(__('rapports_rh.error_not_found'));
         }
 
@@ -162,7 +163,7 @@ final class Rapports
      */
     public static function creer(int $userId, string $type, int $storeId, array $donnees, ?CarbonImmutable $maintenant = null): int
     {
-        if (! Droits::peut($userId, 'rapports_rh.create', $storeId)) {
+        if (! self::droits()->peut($userId, 'rapports_rh.create', $storeId)) {
             throw new AuthorizationException(__('rapports_rh.error_forbidden'));
         }
 
@@ -201,7 +202,7 @@ final class Rapports
     {
         $rapport = self::ouvrir($userId, $id);
 
-        if (! Droits::peut($userId, 'rapports_rh.update', (int) $rapport->store_id)) {
+        if (! self::droits()->peut($userId, 'rapports_rh.update', (int) $rapport->store_id)) {
             throw new AuthorizationException(__('rapports_rh.error_forbidden'));
         }
 
@@ -226,7 +227,7 @@ final class Rapports
     {
         $rapport = self::ouvrir($userId, $id);
 
-        if (! Droits::peut($userId, 'rapports_rh.delete', (int) $rapport->store_id)) {
+        if (! self::droits()->peut($userId, 'rapports_rh.delete', (int) $rapport->store_id)) {
             throw new AuthorizationException(__('rapports_rh.error_forbidden'));
         }
 
@@ -266,7 +267,7 @@ final class Rapports
     {
         $rapport = self::ouvrir($userId, $id);
 
-        if (! Droits::peut($userId, 'rapports_rh.update', (int) $rapport->store_id)) {
+        if (! self::droits()->peut($userId, 'rapports_rh.update', (int) $rapport->store_id)) {
             throw new AuthorizationException(__('rapports_rh.error_forbidden'));
         }
 
@@ -423,7 +424,13 @@ final class Rapports
      */
     private static function perimetre(int $userId, string $cle): ?array
     {
-        return Droits::global($userId, $cle) ? null : Droits::magasins($userId, $cle);
+        return self::droits()->magasinsPour($userId, $cle);
+    }
+
+    /** Service de droits par magasin du contrat (révision 6), résolu par le conteneur. */
+    private static function droits(): DroitsMagasin
+    {
+        return app(DroitsMagasin::class);
     }
 
     private static function entier(mixed $valeur): int

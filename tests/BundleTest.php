@@ -27,7 +27,7 @@ final class BundleTest extends BaseTestCase
         $this->assertSame('officiel', $manifest->confiance);
         $this->assertSame('0.1.0', $manifest->version);
         $this->assertSame(1, $manifest->contrat);
-        $this->assertSame(3, $manifest->contratRevision, 'rien de la révision 4 n\'est utilisé');
+        $this->assertSame(6, $manifest->contratRevision, 'révision 6 : droits par magasin via DroitsMagasin');
         $this->assertSame(RapportsRhBundle::class, $manifest->classe);
         $this->assertNull($manifest->compatibleAvec('0.0.1'));
     }

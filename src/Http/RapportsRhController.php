@@ -8,8 +8,8 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Kintai\Bundles\RapportsRh\Droits;
 use Kintai\Bundles\RapportsRh\Rapports;
+use Kintai\Contract\Droits\DroitsMagasin;
 
 /**
  * Pages et actions des rapports RH. Le contrôleur ne décide rien : droits par magasin, 404 hors périmètre et validation
@@ -18,7 +18,7 @@ use Kintai\Bundles\RapportsRh\Rapports;
  */
 final class RapportsRhController
 {
-    public function __construct(private readonly Factory $vues) {}
+    public function __construct(private readonly Factory $vues, private readonly DroitsMagasin $droits) {}
 
     public function index(Request $request): Response
     {
@@ -34,7 +34,7 @@ final class RapportsRhController
             'rapports' => Rapports::lister($utilisateur, $filtres),
             'magasins' => Rapports::magasinsLisibles($utilisateur),
             'filtres' => $filtres,
-            'peut_creer' => Droits::global($utilisateur, 'rapports_rh.create') || Droits::magasins($utilisateur, 'rapports_rh.create') !== [],
+            'peut_creer' => $this->droits->magasinsPour($utilisateur, 'rapports_rh.create') !== [],
         ]);
     }
 
@@ -84,8 +84,8 @@ final class RapportsRhController
 
         return $this->sensible('fiche', [
             'rapport' => $rapport,
-            'peut_modifier' => Droits::peut($utilisateur, 'rapports_rh.update', (int) $rapport->store_id),
-            'peut_supprimer' => Droits::peut($utilisateur, 'rapports_rh.delete', (int) $rapport->store_id),
+            'peut_modifier' => $this->droits->peut($utilisateur, 'rapports_rh.update', (int) $rapport->store_id),
+            'peut_supprimer' => $this->droits->peut($utilisateur, 'rapports_rh.delete', (int) $rapport->store_id),
         ]);
     }
 

@@ -23,8 +23,8 @@ fusionnés en un seul modèle « rapport sur un employé » (colonne `type` = `e
 `rapports_rh.view`, `rapports_rh.create`, `rapports_rh.update`, `rapports_rh.delete`. À l'activation, seul le rôle
 propriétaire les reçoit : les autres rôles se règlent dans l'écran des rôles.
 
-- Chaque droit s'évalue **dans le magasin du rapport** (rôle global, ou rôle limité à ce magasin ; classe `Droits`, même
-  sémantique que le noyau). Le middleware du noyau ne dit que « détenu quelque part ».
+- Chaque droit s'évalue **dans le magasin du rapport** (rôle global, ou rôle limité à ce magasin ; service `DroitsMagasin`
+  du contrat, résolu par le conteneur). Le middleware du noyau ne dit que « détenu quelque part ».
 - Un rapport d'un autre magasin, inconnu, ou d'un magasin supprimé répond **404** (aucune fuite sur l'existence) ; lecture
   seule face à une modification ou suppression : **403** ; création sans droit dans le magasin visé : 403.
 - `store_id`, `type` et l'auteur ne changent jamais à la modification ; l'employé rattaché doit être membre du magasin du
@@ -38,8 +38,9 @@ propriétaire les reçoit : les autres rôles se règlent dans l'écran des rôl
 ## Couplage au noyau
 
 Pas d'`App\`. Lecture par requêtes des tables `users` (`nom`, `email`, `code_employe`, `actif`), `stores` (`nom`, `fuseau`,
-`deleted_at`), `store_user` (`actif`), `role_assignments` et `role_permissions` : un changement de ce schéma est à
-répercuter dans `Droits`, `Rapports` et `GenererEmbauche`. Contrat : `contrat` 1, `contrat_revision` 3.
+`deleted_at`), `store_user` (`actif`) : un changement de ce schéma est à
+répercuter dans `Rapports` et `GenererEmbauche`. Les droits par magasin passent par `Kintai\Contract\Droits\DroitsMagasin`.
+Contrat : `contrat` 1, `contrat_revision` 6.
 `EmployeCree` n'est émis que par le formulaire Livewire des utilisateurs : un employé créé par l'API ou l'import n'a pas de
 rapport d'embauche.
 
